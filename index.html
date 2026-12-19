@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="家庭冰箱食材管理与菜谱推荐工具：管理食材库存、记录消耗、按当前库存用规则匹配家常菜谱，并支持本地备份与迁移。">
+  <meta name="theme-color" content="#f5f1e7">
+  <title>库存首页 · 家庭冰箱</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="stage3.css">
+  <link rel="stylesheet" href="stage4.css">
+  <link rel="stylesheet" href="stage5.css">
+  <link rel="stylesheet" href="stage6.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+
+  <noscript>
+    <div class="noscript-note">本项目需要启用 JavaScript 才能加载库存、使用表单与保存本地数据。</div>
+  </noscript>
+
+  <div class="site-shell">
+    <header class="site-header">
+      <div class="header-inner container">
+        <a class="brand" href="#inventory" aria-label="家庭冰箱，返回库存首页">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 48 48" focusable="false">
+              <rect x="1" y="1" width="46" height="46" rx="14" fill="#234c39"/>
+              <rect x="14" y="10" width="20" height="29" rx="5" fill="none" stroke="#fff7e8" stroke-width="2.4"/>
+              <path d="M14 21h20M31 15v3.5M31 24.5v4" fill="none" stroke="#fff7e8" stroke-width="2.4" stroke-linecap="round"/>
+              <path d="M29.5 10c4.1-1.3 7.3.6 8.6 4.7-4.2 1.3-7.4-.5-8.6-4.7Z" fill="#f3c184"/>
+            </svg>
+          </span>
+          <span class="brand-text">
+            <span class="brand-name">家庭冰箱</span>
+            <span class="brand-sub">食材管理与菜谱推荐</span>
+          </span>
+        </a>
+
+        <nav class="main-nav" aria-label="主导航">
+          <a class="nav-link" href="#inventory" data-nav="inventory">库存首页</a>
+          <a class="nav-link" href="#recipes" data-nav="recipes">菜谱推荐</a>
+        </nav>
+
+        <span class="build-badge" title="本地完整版；所有数据只保存在当前浏览器">
+          <span class="build-dot" aria-hidden="true"></span>本地版 · 仅存本机
+        </span>
+      </div>
+    </header>
+
+    <main id="main-content" class="container page" tabindex="-1">
+      <!-- 阶段 6 整合：三个视图共享同一页头；主导航只保留库存首页 / 菜谱推荐，添加编辑从库存进入 -->
+      <section class="view" id="view-inventory" data-view="inventory" aria-labelledby="inventory-title" hidden>
+        <div class="inventory-topbar">
+          <p class="inventory-topbar-note"><span class="live-dot" aria-hidden="true"></span>本地库存 · 自动保存</p>
+
+          <!-- 未来预览日期入口：只存在于库存首页，且位于页面上方右侧。 -->
+          <div class="preview-panel" id="preview-controls" role="group" aria-labelledby="preview-label">
+            <div class="preview-panel-head">
+              <label class="preview-label" id="preview-label" for="preview-date">未来预览日期</label>
+              <span class="preview-badge" id="preview-badge">今天</span>
+            </div>
+            <div class="preview-controls-row">
+              <input class="preview-input" type="date" id="preview-date" aria-describedby="preview-help preview-error">
+              <button class="btn btn-secondary btn-small" type="button" id="preview-reset">重置为今天</button>
+            </div>
+            <p class="preview-help" id="preview-help">只影响本页临期状态与统计，不修改库存数据。</p>
+            <p class="preview-error" id="preview-error" role="alert" hidden></p>
+          </div>
+        </div>
+
+        <div class="hero">
+          <div class="hero-copy">
+            <p class="eyebrow eyebrow--light">
+              <span>库存首页</span>
+              <span class="eyebrow-sep" aria-hidden="true"></span>
+              <span>库存 · 消耗 · 菜谱匹配</span>
+            </p>
+            <h1 id="inventory-title">把冰箱里的食材，<br><span class="hero-accent">好好吃掉。</span></h1>
+            <p class="hero-lead">把入库、消耗、保质期、临期提醒、菜谱匹配与本地备份放在一处。每次消耗减少库存并留下真实记录；菜谱按当前库存用规则匹配，不调用在线 AI。</p>
+            <div class="hero-actions">
+              <a class="btn btn-warm" id="hero-add-link" href="#ingredient-editor"><span aria-hidden="true">＋</span> 添加食材</a>
+              <a class="btn btn-outline-light" href="#recipes">查看菜谱推荐 <span aria-hidden="true">→</span></a>
+            </div>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <span class="hero-glow"></span>
+            <span class="note-shadow"></span>
+            <div class="fridge-note">
+              <div class="note-head">
+                <span>今日冰箱</span>
+                <span class="note-mark">本地</span>
+              </div>
+              <p class="note-title">先把库存，<br>看个明白。</p>
+              <ul class="note-list" id="hero-sample-list"></ul>
+              <div class="note-foot">
+                <span class="note-line"></span>
+                <span>自动保存 · 仅在本机</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="stat-grid" aria-label="库存统计（按当前预览日期计算）">
+          <article class="stat-card stat-card--total">
+            <div class="stat-top">
+              <span class="stat-label">食材总数</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M4 9.5h16l-1.6 9.2a1 1 0 0 1-1 .8H6.6a1 1 0 0 1-1-.8L4 9.5Z"/>
+                  <path d="M8.2 9.5 12 4l3.8 5.5M9.2 13.2v2.8M14.8 13.2v2.8"/>
+                </svg>
+              </span>
+            </div>
+            <p class="stat-value" id="stat-total">—</p>
+            <p class="stat-hint" id="stat-total-hint">本地库存记录</p>
+          </article>
+
+          <article class="stat-card stat-card--expiring">
+            <div class="stat-top">
+              <span class="stat-label">临期数</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <circle cx="12" cy="12" r="8.5"/>
+                  <path d="M12 7.5V12l3 1.8"/>
+                </svg>
+              </span>
+            </div>
+            <p class="stat-value" id="stat-expiring">—</p>
+            <p class="stat-hint" id="stat-expiring-hint">1—7 天内 · 不含已过期</p>
+          </article>
+
+          <article class="stat-card stat-card--expired">
+            <div class="stat-top">
+              <span class="stat-label">已过期数</span>
+              <span class="stat-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+                  <path d="M12 3.5 21 19H3L12 3.5Z"/>
+                  <path d="M12 9v4.5M12 16.4h.01"/>
+                </svg>
+              </span>
+            </div>
+            <p class="stat-value" id="stat-expired">—</p>
+            <p class="stat-hint" id="stat-expired-hint">≤ 0 天 · 含到期日当天</p>
+          </article>
+        </section>
+
+        <p class="preview-banner" id="preview-banner" aria-live="polite">
+          <span class="preview-banner-dot" aria-hidden="true"></span>
+          <span id="preview-banner-text">当前统计按今天计算。</span>
+        </p>
+        <p class="storage-alert" id="storage-alert" role="status" hidden></p>
+
+        <section class="panel inventory-panel" aria-labelledby="inventory-list-title">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">库存清单</p>
+              <h2 id="inventory-list-title">我的冰箱</h2>
+            </div>
+            <div class="section-tools">
+              <span class="count-pill"><span id="ingredient-count">—</span> 条记录</span>
+              <span class="status-pill" id="list-status-pill">按今天统计</span>
+              <a class="btn btn-primary btn-small" id="inventory-add-button" href="#ingredient-editor"><span aria-hidden="true">＋</span> 添加食材</a>
+            </div>
+          </div>
+          <p class="section-desc">临期状态与统计按当前预览日期计算。点食材卡片上的“消耗”记录出库并减少库存；消耗后数量为 0 的食材仍保留在列表中。删除与导入前都会再次确认。</p>
+
+          <div class="inventory-feedback" id="inventory-feedback" role="status" aria-live="polite" hidden></div>
+
+          <div class="ingredient-grid" id="ingredient-grid" aria-live="polite"></div>
+
+          <div class="data-toolbar" role="group" aria-labelledby="data-tools-title">
+            <p>
+              <strong id="data-tools-title">数据管理</strong>
+              <span>导出 JSON 备份，或在另一台设备导入；导入、删除前都会二次确认。</span>
+            </p>
+            <div class="data-actions">
+              <button class="btn btn-secondary btn-small" type="button" id="export-button">导出 JSON</button>
+              <button class="btn btn-secondary btn-small" type="button" id="import-button">导入 JSON</button>
+              <button class="btn btn-secondary btn-small" type="button" id="load-samples-button">加载样例数据</button>
+            </div>
+          </div>
+          <input type="file" id="import-file" accept=".json,application/json" hidden>
+        </section>
+
+        <section class="panel history-panel" id="consumption-history-panel" aria-labelledby="history-title">
+          <div class="section-head">
+            <div>
+              <p class="section-kicker">消耗历史</p>
+              <h2 id="history-title">用掉的每一份，也留个记录</h2>
+            </div>
+            <div class="section-tools">
+              <span class="count-pill"><span id="history-count">0</span> 条消耗记录</span>
+            </div>
+          </div>
+          <p class="section-desc">按真实消耗时间倒序展示；食材名称与单位是消耗当时的快照，食材改名或删除后仍会保留。当前版本不支持撤销、编辑或删除消耗记录。</p>
+          <div class="history-list" id="consumption-history-list" aria-live="polite"></div>
+        </section>
+
+        <section class="info-grid" aria-labelledby="data-notes-title">
+            <h2 class="visually-hidden" id="data-notes-title">数据与隐私说明</h2>
+
+          <article class="info-card">
+            <p class="info-index">01 / 数据存储</p>
+            <h3>数据留在本机</h3>
+            <p>食材、菜谱与消耗历史保存在当前浏览器的 localStorage；新增、编辑、消耗、删除和导入后会立即保存。不联网、不上传服务器。</p>
+            <code>fridge-keeper:v1:state</code>
+          </article>
+
+          <article class="info-card">
+            <p class="info-index">02 / 未来预览</p>
+            <h3>只在本页生效的预览</h3>
+            <p>仅库存首页右上角可调整，默认今天，只能选今天及以后；只重算本页临期状态与统计，不改食材、不写 localStorage、不进入导出文件；消耗时间戳始终取真实当前时间；菜谱匹配不读取预览日期。</p>
+          </article>
+
+          <article class="info-card">
+            <p class="info-index">03 / 备份与迁移</p>
+            <h3>导出带走，导入还原</h3>
+            <p>导出会下载包含 5 个顶层字段的 JSON 文件，其中包含消耗历史。导入前先校验版本与字段；错误不会改动现有数据，确认后覆盖当前本地数据。</p>
+          </article>
+        </section>
+      </section>
+
+      <!-- 阶段 6：添加 / 编辑食材为库存首页子视图，不占主导航；从库存入口进入，可返回 -->
+      <section class="view" id="view-ingredient-editor" data-view="ingredient-editor" aria-labelledby="editor-title" hidden>
+        <div class="subview-topline">
+          <a class="back-link" id="editor-back-link" href="#inventory"><span aria-hidden="true">←</span> 返回库存首页</a>
+          <span class="subview-hint">库存首页 → 添加 / 编辑食材</span>
+        </div>
+        <div class="page-intro">
+          <p class="eyebrow">
+            <span id="editor-mode-label">添加食材</span>
+            <span class="eyebrow-sep" aria-hidden="true"></span>
+            <span>入库表单</span>
+          </p>
+          <h1 id="editor-title">给每份食材，建一张清晰的档案。</h1>
+          <p class="page-intro-lead">填写名称和分类后会给出保质期建议；到期日自动计算，也可以手动覆盖。带 <span class="required-mark">*</span> 的为必填项，保存后立即写入本机。</p>
+        </div>
+
+        <div class="editor-layout">
+          <form class="form-card" id="ingredient-form" novalidate aria-describedby="form-errors">
+            <div class="form-errors" id="form-errors" role="alert" tabindex="-1" hidden></div>
+
+            <section class="form-section" aria-labelledby="form-basic-title">
+              <div class="form-section-head">
+                <h2 id="form-basic-title">基本信息</h2>
+                <p>先告诉我们食材是什么、还有多少。</p>
+              </div>
+              <div class="form-grid form-grid--basic">
+                <div class="form-field form-field--wide" data-field="name">
+                  <label class="form-label" for="ingredient-name">食材名称 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input class="text-input" id="ingredient-name" name="name" type="text" autocomplete="off" placeholder="例如：鲜牛奶" aria-required="true" aria-describedby="error-name">
+                  <p class="field-error" id="error-name" data-error-for="name" hidden></p>
+                </div>
+
+                <div class="form-field" data-field="category">
+                  <label class="form-label" for="ingredient-category">分类 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <select class="text-input" id="ingredient-category" name="category" aria-required="true" aria-describedby="error-category">
+                    <option value="">请选择分类</option>
+                  </select>
+                  <p class="field-error" id="error-category" data-error-for="category" hidden></p>
+                </div>
+
+                <div class="form-field" data-field="quantity">
+                  <label class="form-label" for="ingredient-quantity">数量 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input class="text-input" id="ingredient-quantity" name="quantity" type="number" min="0.01" step="any" inputmode="decimal" placeholder="例如：3" aria-required="true" aria-describedby="quantity-help error-quantity">
+                  <p class="field-hint" id="quantity-help">新增须为正数；编辑已有食材时可为 0（消耗后的零库存）。</p>
+                  <p class="field-error" id="error-quantity" data-error-for="quantity" hidden></p>
+                </div>
+
+                <div class="form-field" data-field="unit">
+                  <label class="form-label" for="ingredient-unit">单位 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <select class="text-input" id="ingredient-unit" name="unit" aria-required="true" aria-describedby="error-unit">
+                    <option value="">请选择单位</option>
+                  </select>
+                  <p class="field-error" id="error-unit" data-error-for="unit" hidden></p>
+                </div>
+              </div>
+            </section>
+
+            <section class="form-section" aria-labelledby="form-date-title">
+              <div class="form-section-head">
+                <h2 id="form-date-title">保质期与到期日</h2>
+                <p>推荐天数可以改；自动算出的到期日也可以手动覆盖。</p>
+              </div>
+              <div class="form-grid form-grid--dates">
+                <div class="form-field" data-field="purchaseDate">
+                  <label class="form-label" for="ingredient-purchase-date">购买日期 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input class="text-input" id="ingredient-purchase-date" name="purchaseDate" type="date" aria-required="true" aria-describedby="error-purchaseDate purchase-help">
+                  <p class="field-hint" id="purchase-help">新增时默认真实今天，不跟随未来预览日期。</p>
+                  <p class="field-error" id="error-purchaseDate" data-error-for="purchaseDate" hidden></p>
+                </div>
+
+                <div class="form-field" data-field="shelfLifeDays">
+                  <label class="form-label" for="ingredient-shelf-life">保质期天数 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input class="text-input" id="ingredient-shelf-life" name="shelfLifeDays" type="number" min="1" step="1" inputmode="numeric" placeholder="自动推荐或手动填写" aria-required="true" aria-describedby="error-shelfLifeDays shelf-help">
+                  <p class="field-hint" id="shelf-help">正整数，1—3650 天。</p>
+                  <p class="field-error" id="error-shelfLifeDays" data-error-for="shelfLifeDays" hidden></p>
+                </div>
+
+                <div class="form-field" data-field="expiryDate">
+                  <label class="form-label" for="ingredient-expiry-date">到期日期 <span class="required-mark" aria-hidden="true">*</span></label>
+                  <input class="text-input" id="ingredient-expiry-date" name="expiryDate" type="date" aria-required="true" aria-describedby="error-expiryDate expiry-help">
+                  <p class="field-hint" id="expiry-help">默认自动计算；直接修改即视为手动覆盖。</p>
+                  <p class="field-error" id="error-expiryDate" data-error-for="expiryDate" hidden></p>
+                </div>
+              </div>
+
+              <div class="recommendation-box" id="recommendation-box" data-source="idle" aria-live="polite">
+                <div class="recommendation-head">
+                  <span class="recommendation-kicker">保质期推荐与依据</span>
+                  <span class="recommendation-badge" id="recommendation-badge">等待输入</span>
+                </div>
+                <p class="recommendation-title" id="recommendation-title">填写食材名称后查看推荐</p>
+                <p class="recommendation-message" id="recommendation-message">先按名称关键词匹配；选择分类后，未命中时按分类兜底；未匹配不会自动填天数。</p>
+                <p class="recommendation-note" id="recommendation-note" hidden></p>
+              </div>
+
+              <div class="override-panel" id="override-panel" hidden>
+                <div class="override-copy">
+                  <span class="override-badge">已手动覆盖到期日</span>
+                  <p id="override-message">当前保留你填写的到期日，不再随购买日期或保质期自动变化。</p>
+                </div>
+                <button class="btn btn-secondary btn-small" type="button" id="restore-expiry-button">恢复自动计算</button>
+              </div>
+            </section>
+
+            <section class="form-section" aria-labelledby="form-note-title">
+              <div class="form-section-head">
+                <h2 id="form-note-title">备注</h2>
+                <p>可选，记录储存位置、开封时间等。</p>
+              </div>
+              <div class="form-field" data-field="note">
+                <label class="form-label" for="ingredient-note">备注</label>
+                <textarea class="text-input text-area" id="ingredient-note" name="note" rows="3" placeholder="例如：开封后请尽快饮用。" aria-describedby="error-note"></textarea>
+                <p class="field-error" id="error-note" data-error-for="note" hidden></p>
+              </div>
+            </section>
+
+            <div class="form-actions">
+              <button class="btn btn-primary" type="submit" id="save-ingredient-button">保存食材</button>
+              <a class="btn btn-secondary" href="#inventory" id="cancel-editor-button">取消</a>
+              <span class="form-actions-hint">保存后立即写入本机 localStorage</span>
+            </div>
+          </form>
+
+          <aside class="editor-aside" aria-label="填写提示">
+            <section class="aside-card aside-card--green">
+              <p class="section-kicker">填写提示</p>
+              <h2>保质期推荐怎么来？</h2>
+              <ol class="aside-steps">
+                <li>先按名称关键词匹配；多个关键词命中时取最长的一个。</li>
+                <li>名称没有命中时，再按分类兜底。</li>
+                <li>仍未匹配时不会自动填天数，请手动确认。</li>
+                <li>到期日 = 购买日期 + 保质期天数；手动修改到期日后会保留你的日期，并可一键恢复自动计算。</li>
+              </ol>
+              <p class="aside-note">购买日期永远默认真实今天，不跟随库存首页的预览日期。</p>
+            </section>
+
+            <section class="aside-card aside-card--soft">
+              <p class="section-kicker">本地保存</p>
+              <h2>保存后立即写入本机</h2>
+              <p>食材与菜谱保存在当前浏览器的 localStorage，不联网、不上传。保存成功后会回到库存首页并更新统计。</p>
+              <p class="aside-stat">当前库存 <strong id="editor-inventory-count">—</strong> 条</p>
+            </section>
+          </aside>
+        </div>
+      </section>
+
+      <!-- 阶段 6：基于当前库存的菜谱规则匹配与筛选 -->
+      <section class="view" id="view-recipes" data-view="recipes" aria-labelledby="recipes-title" hidden>
+        <div class="page-intro">
+          <p class="eyebrow">
+            <span>菜谱推荐</span>
+            <span class="eyebrow-sep" aria-hidden="true"></span>
+            <span>按现有库存规则匹配</span>
+          </p>
+          <h1 id="recipes-title">用现有的食材，做一顿家常饭。</h1>
+          <p class="page-intro-lead">内置 18 道家常菜初稿，按当前库存实时计算匹配度、命中与缺少的食材，再用规则排序和筛选。命中只看食材名称与数量（库存 &gt; 0）；不调用在线 AI，也不读取未来预览日期。</p>
+        </div>
+
+        <p class="storage-alert" id="recipe-storage-alert" role="status" hidden></p>
+
+        <div class="recipe-notice" role="note">
+          <span class="notice-tag">规则匹配 · 初稿待核对</span>
+          <p><strong>菜谱库为 AI 初稿，尚未由本人逐条核对。</strong> 匹配与排序由本地纯函数完成，不使用大模型生成关键结果；「只看可做」= 不缺少任何必需食材，「缺1样」= 缺少食材总数为 1。库存为空时不展示匹配卡片。</p>
+        </div>
+
+        <div class="recipe-toolbar">
+          <div class="recipe-filters" id="recipe-filters" role="group" aria-label="菜谱筛选">
+            <button class="recipe-filter is-active" type="button" data-recipe-filter="all" aria-pressed="true">全部 <span class="recipe-filter-count" data-filter-count="all">0</span></button>
+            <button class="recipe-filter" type="button" data-recipe-filter="cookable" aria-pressed="false">只看可做 <span class="recipe-filter-count" data-filter-count="cookable">0</span></button>
+            <button class="recipe-filter" type="button" data-recipe-filter="missing-one" aria-pressed="false">缺1样 <span class="recipe-filter-count" data-filter-count="missing-one">0</span></button>
+          </div>
+          <p class="recipe-summary" id="recipe-summary" aria-live="polite">正在按当前库存匹配…</p>
+        </div>
+
+        <div class="recipe-list" id="recipe-list" aria-live="polite"></div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="footer-inner container">
+          <p class="footer-brand"><span class="footer-dot" aria-hidden="true"></span>家庭冰箱 · 本地完整版</p>
+        <p class="footer-meta">纯前端静态站点 · 数据保存在本机 · 无 CDN / 无后端</p>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 删除 / 导入覆盖共用的二次确认对话框 -->
+  <dialog class="confirm-dialog" id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+    <div class="confirm-card">
+      <p class="confirm-kicker" id="confirm-kicker">请确认</p>
+      <h2 id="confirm-title">确认操作</h2>
+      <p class="confirm-message" id="confirm-message"></p>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" type="button" id="confirm-cancel">取消</button>
+        <button class="btn btn-danger" type="button" id="confirm-ok">确认</button>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- 阶段 4：记录一次消耗 -->
+  <dialog class="confirm-dialog consume-dialog" id="consume-dialog" aria-labelledby="consume-title" aria-describedby="consume-desc">
+    <form class="confirm-card consume-card" id="consume-form" novalidate>
+      <p class="confirm-kicker">记录消耗</p>
+      <h2 id="consume-title">消耗食材</h2>
+      <p class="consume-desc" id="consume-desc">当前库存：<strong id="consume-current">—</strong>。确认后会立即减少库存并写入一条消耗历史；名称和单位保存为本次消耗时的快照。</p>
+      <div class="consume-field">
+        <label class="form-label" for="consume-quantity">消耗数量 <span class="required-mark" aria-hidden="true">*</span> <span class="consume-unit-label">单位：<span id="consume-unit-label">—</span></span></label>
+        <input class="text-input" id="consume-quantity" name="consumedQuantity" type="number" min="0" step="any" inputmode="decimal" autocomplete="off" placeholder="例如：1" aria-required="true" aria-describedby="consume-hint consume-error">
+        <p class="field-hint" id="consume-hint">必须是正数且不超过当前库存；单位沿用该食材，消耗时不能修改单位。</p>
+      </div>
+      <div class="consume-field">
+        <label class="form-label" for="consume-note">备注（可选）</label>
+        <textarea class="text-input text-area consume-note" id="consume-note" name="note" rows="2" placeholder="例如：晚餐做了番茄炒蛋" aria-describedby="consume-error"></textarea>
+      </div>
+      <p class="field-error consume-error" id="consume-error" role="alert" hidden></p>
+      <div class="confirm-actions">
+        <button class="btn btn-secondary" type="button" id="consume-cancel">取消</button>
+        <button class="btn btn-primary" type="submit" id="consume-submit">确认消耗</button>
+      </div>
+      <p class="consume-footnote">消耗后不能撤销，也不支持编辑或删除消耗记录；消耗时间取真实当前时间，不使用未来预览日期。</p>
+    </form>
+  </dialog>
+
+  <script src="js/data-model.js"></script>
+  <script src="js/rules.js"></script>
+  <script src="js/inventory.js"></script>
+  <script src="js/recipe-library.js"></script>
+  <script src="js/recipe-matching.js"></script>
+  <script src="js/sample-data.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

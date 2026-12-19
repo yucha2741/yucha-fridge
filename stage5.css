@@ -1,0 +1,374 @@
+/* 家庭冰箱 · 阶段 5：菜谱筛选、匹配度、命中 / 缺少食材与步骤卡片 */
+
+/* ── 筛选工具条 ──────────────────────────────────────────────── */
+
+.recipe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 10px 13px;
+  margin: 0 0 15px;
+  background: rgba(255, 253, 247, 0.9);
+  border: 1px solid rgba(220, 213, 199, 0.94);
+  border-radius: 15px;
+  box-shadow: 0 14px 30px -26px rgba(38, 50, 40, 0.55);
+}
+
+.recipe-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.recipe-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 36px;
+  padding: 7px 12px;
+  color: #566459;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 680;
+  line-height: 1.45;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.recipe-filter:hover {
+  background: #f5f1e7;
+}
+
+.recipe-filter:focus-visible {
+  outline: 2px solid var(--green-700, #2c6448);
+  outline-offset: 1px;
+}
+
+.recipe-filter.is-active {
+  color: #fff9ec;
+  background: var(--green-800, #234c39);
+  box-shadow: 0 8px 17px -12px rgba(23, 53, 38, 0.82);
+}
+
+.recipe-filter.is-active:hover {
+  background: var(--green-800, #234c39);
+}
+
+.recipe-filter-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 21px;
+  padding: 1px 6px;
+  color: #55645a;
+  background: rgba(44, 100, 72, 0.09);
+  border-radius: 999px;
+  font-size: 10.5px;
+  font-weight: 750;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.recipe-filter.is-active .recipe-filter-count {
+  color: #fff9ec;
+  background: rgba(255, 249, 236, 0.2);
+}
+
+.recipe-summary {
+  max-width: 54ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+/* ── 匹配卡片头部 ────────────────────────────────────────────── */
+
+.recipe-match-card {
+  overflow: hidden;
+}
+
+.recipe-match-card.is-missing-required {
+  border-color: rgba(226, 199, 173, 0.97);
+}
+
+.recipe-match-card.is-cookable {
+  border-color: rgba(205, 222, 209, 0.97);
+}
+
+.recipe-score-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 7px;
+}
+
+.recipe-match-badge,
+.recipe-cook-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border: 1px solid transparent;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 750;
+  line-height: 1.55;
+  white-space: nowrap;
+}
+
+.recipe-match-badge {
+  color: #74491f;
+  background: #fbf0df;
+  border-color: #ecd4b8;
+  font-variant-numeric: tabular-nums;
+}
+
+.recipe-cook-badge.is-cookable {
+  color: #2a6046;
+  background: #e5f0e8;
+  border-color: #c9dfd0;
+}
+
+.recipe-cook-badge.is-missing-required {
+  color: #85441f;
+  background: #fbe7d0;
+  border-color: #ecd0b0;
+}
+
+/* ── 匹配度进度条 / 必需食材提示 ─────────────────────────────── */
+
+.recipe-match-overview {
+  display: grid;
+  gap: 8px;
+  padding: 15px clamp(19px, 3vw, 29px) 16px;
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.recipe-match-meter {
+  height: 8px;
+  overflow: hidden;
+  background: #eee7da;
+  border-radius: 999px;
+}
+
+.recipe-match-meter-fill {
+  display: block;
+  height: 100%;
+  min-width: 0;
+  background: linear-gradient(90deg, #6e9a7e, #3f7557);
+  border-radius: inherit;
+  transition: width 0.22s ease;
+}
+
+.recipe-match-card.is-missing-required .recipe-match-meter-fill {
+  background: linear-gradient(90deg, #e5b27e, #c67e4a);
+}
+
+.recipe-match-meta {
+  margin: 0;
+  color: #5c665c;
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+.recipe-required-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 6px 10px;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 9px;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 1.7;
+}
+
+.recipe-required-note.is-missing {
+  color: #7f3c2d;
+  background: #fcf1ec;
+  border-color: #efd0c6;
+}
+
+.recipe-required-note.is-ready {
+  color: #2d6046;
+  background: #edf5ee;
+  border-color: #d0e2d4;
+}
+
+/* ── 命中 / 缺少食材 ─────────────────────────────────────────── */
+
+.recipe-match-lists {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  border-bottom: 1px solid var(--line-soft);
+}
+
+.recipe-match-group {
+  min-width: 0;
+  padding: 15px clamp(19px, 3vw, 29px) 17px;
+  background: #fbf8f1;
+}
+
+.recipe-match-group + .recipe-match-group {
+  background: #fcf7ee;
+  border-left: 1px solid var(--line-soft);
+}
+
+.recipe-match-group-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 8px;
+  margin-bottom: 10px;
+}
+
+.recipe-match-group-title {
+  margin: 0;
+  color: #33493c;
+  font-size: 11.5px;
+  font-weight: 750;
+  letter-spacing: 0.04em;
+  line-height: 1.5;
+}
+
+.recipe-match-group-count {
+  color: var(--muted);
+  font-size: 10.5px;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.6;
+}
+
+.recipe-match-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.recipe-match-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 4px 9px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 11.5px;
+  line-height: 1.6;
+}
+
+.recipe-match-chip.is-hit {
+  color: #2d6046;
+  background: #eaf2eb;
+  border-color: #d1e2d6;
+}
+
+.recipe-match-chip.is-missing {
+  color: #81481d;
+  background: #fcf1e2;
+  border-color: #ecd5ba;
+}
+
+.recipe-match-chip.is-missing.is-required {
+  color: #813a2d;
+  background: #fcf0eb;
+  border-color: #ebcbbf;
+}
+
+.recipe-match-chip-name {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-weight: 650;
+}
+
+.recipe-match-kind {
+  flex: none;
+  color: currentColor;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.55;
+}
+
+.recipe-match-none {
+  margin: 0;
+  color: var(--muted);
+  font-size: 11.5px;
+  line-height: 1.7;
+}
+
+/* ── 做法 / 备注沿用 .recipe-steps / .recipe-notes ───────────── */
+
+.recipe-match-steps {
+  padding: 18px clamp(19px, 3vw, 29px) 19px;
+}
+
+.recipe-match-steps .recipe-section-title {
+  margin-bottom: 12px;
+}
+
+/* ── 空状态 / 筛选空态 ───────────────────────────────────────── */
+
+.recipe-empty-state {
+  margin: 0;
+}
+
+.recipe-empty-state .empty-state-actions {
+  margin-top: 12px;
+}
+
+/* ── 响应式 ──────────────────────────────────────────────────── */
+
+@media (max-width: 760px) {
+  .recipe-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .recipe-summary {
+    max-width: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .recipe-match-lists {
+    grid-template-columns: 1fr;
+  }
+
+  .recipe-match-group + .recipe-match-group {
+    border-top: 1px solid var(--line-soft);
+    border-left: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  .recipe-filters {
+    width: 100%;
+  }
+
+  .recipe-filter {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding-right: 9px;
+    padding-left: 9px;
+  }
+
+  .recipe-score-cluster {
+    justify-content: flex-start;
+  }
+
+  .recipe-head {
+    align-items: flex-start;
+  }
+}
