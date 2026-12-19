@@ -1,0 +1,2 @@
+# yucha-fridge
+my schoolwork
